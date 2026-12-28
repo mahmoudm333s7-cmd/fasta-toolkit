@@ -95,9 +95,9 @@ def find_orfs(sequence, min_length=100, both_strands=True):
 def keep_longest_orfs(orfs):
     """Drop nested ORFs, keeping only the longest one for each stop codon.
 
-    Every start codon inside a longer ORF produces its own nested ORF, and all
-    of those nested ORFs end at the same stop codon. Keeping the longest ORF
-    per (strand, end) therefore leaves one ORF per stop codon.
+    Every start codon inside a longer ORF produces its own nested ORF. In
+    forward coordinates the shared stop boundary is `end` on the plus strand
+    and `start` on the minus strand, so the grouping key is strand-aware.
     """
     longest = {}
     for orf in orfs:

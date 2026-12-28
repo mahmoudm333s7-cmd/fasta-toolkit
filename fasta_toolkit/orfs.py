@@ -101,7 +101,10 @@ def keep_longest_orfs(orfs):
     """
     longest = {}
     for orf in orfs:
-        key = (orf.strand, orf.end)
+        # On the minus strand the shared stop-codon boundary is `start`
+        # in forward coordinates; `end` is the start-codon boundary.
+        stop_boundary = orf.end if orf.strand == "+" else orf.start
+        key = (orf.strand, stop_boundary)
         if key not in longest or orf.length_nt > longest[key].length_nt:
             longest[key] = orf
     return list(longest.values())

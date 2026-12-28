@@ -110,9 +110,7 @@ def print_sequence_report(record, orfs, args):
     if record.description:
         title += f" - {record.description}"
     print(f"{title} ({len(sequence)} bp)")
-    print(f"  GC content : {gc * 100:.1f}% ({sequence.count('G') + sequence.count('C')} "
-          f"of {sequence.count('A') + sequence.count('C') + sequence.count('G') + sequence.count('T')} "
-          "A/C/G/T bases)")
+    print(f"  GC content : {gc * 100:.1f}% ({args.gc_ambiguous} ambiguous-base policy)")
     print(f"  N bases    : {count_n(sequence)}")
     print(f"  revcomp    : {reverse_complement(sequence)[:60]}... "
           f"(first 60 of {len(sequence)} nt)")

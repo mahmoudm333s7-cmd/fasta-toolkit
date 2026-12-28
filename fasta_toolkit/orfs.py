@@ -37,7 +37,10 @@ def _build_codon_table():
 
 CODON_TABLE = _build_codon_table()
 STOP_CODONS = frozenset(codon for codon, amino_acid in CODON_TABLE.items() if amino_acid == "*")
-START_CODON = "ATG"
+START_CODONS = {
+    1: frozenset({"ATG"}),
+    11: frozenset({"TTG", "CTG", "ATT", "ATC", "ATA", "ATG", "GTG"}),
+}
 
 
 @dataclass
@@ -75,20 +78,26 @@ def translate(sequence, frame=0):
     return "".join(protein)
 
 
-def find_orfs(sequence, min_length=100, both_strands=True):
+def find_orfs(sequence, min_length=100, both_strands=True, genetic_code=1):
     """Find every complete ORF at least `min_length` nucleotides long.
 
     `min_length` is measured from the start codon to the base before the stop
     codon. ORFs that start inside a longer ORF are reported too, which is why
     a sequence can contain more ORFs than genes.
     """
+    if genetic_code not in START_CODONS:
+        raise ValueError("unsupported genetic code; choose 1 (standard) or 11 (bacterial)")
+    if min_length < 0:
+        raise ValueError("min_length cannot be negative")
+    sequence = sequence.upper()
     orfs = []
     strands = [("+", sequence)]
     if both_strands:
         strands.append(("-", reverse_complement(sequence)))
 
     for strand, strand_sequence in strands:
-        orfs.extend(_find_orfs_on_strand(strand_sequence, strand, len(sequence), min_length))
+        orfs.extend(_find_orfs_on_strand(strand_sequence, strand, len(sequence), min_length,
+                                         START_CODONS[genetic_code]))
     return orfs
 
 
@@ -110,13 +119,13 @@ def keep_longest_orfs(orfs):
     return list(longest.values())
 
 
-def _find_orfs_on_strand(strand_sequence, strand, forward_length, min_length):
+def _find_orfs_on_strand(strand_sequence, strand, forward_length, min_length, start_codons):
     """Scan all three frames of one strand and return the ORFs found."""
     orfs = []
     for frame in range(3):
         position = frame
         while position + 3 <= len(strand_sequence):
-            if strand_sequence[position:position + 3] != START_CODON:
+            if strand_sequence[position:position + 3] not in start_codons:
                 position += 3
                 continue
 
@@ -136,7 +145,7 @@ def _find_orfs_on_strand(strand_sequence, strand, forward_length, min_length):
                         end=end,
                         length_nt=length_nt,
                         length_aa=length_nt // 3,
-                        protein=translate(strand_sequence[position:stop]),
+                        protein="M" + translate(strand_sequence[position:stop])[1:],
                     )
                 )
             # Keep scanning one codon further so ORFs nested inside this one

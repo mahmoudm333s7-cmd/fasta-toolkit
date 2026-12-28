@@ -18,18 +18,27 @@ def base_counts(sequence):
     return counts
 
 
-def gc_content(sequence):
-    """Return the fraction of bases that are G or C, between 0.0 and 1.0.
+def gc_content(sequence, ambiguous="ignore"):
+    """Return GC fraction; optionally weight ambiguous IUPAC symbols by expectation.
 
-    Only A, C, G and T are counted, so ambiguous letters such as N do not
-    change the answer. A sequence with no A/C/G/T at all returns 0.0.
+    ambiguous="ignore" preserves the A/C/G/T-only denominator.
+    ambiguous="expected" assigns each IUPAC symbol its expected GC fraction
+    (R=0.5, S=1, W=0, N=0.5). Gaps are excluded in both modes.
     """
-    counts = base_counts(sequence)
-    gc = counts.get("G", 0) + counts.get("C", 0)
-    acgt = gc + counts.get("A", 0) + counts.get("T", 0)
-    if acgt == 0:
+    if ambiguous not in {"ignore", "expected"}:
+        raise ValueError("ambiguous must be 'ignore' or 'expected'")
+    expected_gc = {
+        "A": 0.0, "C": 1.0, "G": 1.0, "T": 0.0,
+        "R": 0.5, "Y": 0.5, "S": 1.0, "W": 0.0,
+        "K": 0.5, "M": 0.5, "B": 2 / 3, "D": 1 / 3,
+        "H": 1 / 3, "V": 2 / 3, "N": 0.5,
+    }
+    letters = [letter for letter in sequence.upper() if letter in expected_gc]
+    if ambiguous == "ignore":
+        letters = [letter for letter in letters if letter in "ACGT"]
+    if not letters:
         return 0.0
-    return gc / acgt
+    return sum(expected_gc[letter] for letter in letters) / len(letters)
 
 
 def count_n(sequence):

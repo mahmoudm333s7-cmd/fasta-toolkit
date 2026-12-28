@@ -33,7 +33,7 @@ Useful options:
 Sequence summary
 --------------------------------------------------------------
 name                   length    GC%   Ns   ORFs
-NC_001422.1              5386   44.8    0     39
+NC_001422.1              5386   44.8    0     32
 ```
 
 * `length` is the number of bases in the record.

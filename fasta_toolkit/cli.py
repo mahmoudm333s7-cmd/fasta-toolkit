@@ -23,6 +23,10 @@ def build_parser():
         help="shortest ORF to report, in nucleotides from the start codon to the "
              "base before the stop codon (default: 100, about 33 amino acids)",
     )
+    parser.add_argument("--genetic-code", type=int, choices=(1, 11), default=1,
+                        help="start codon rules: 1=standard ATG, 11=bacterial alternatives")
+    parser.add_argument("--gc-ambiguous", choices=("ignore", "expected"), default="ignore",
+                        help="how ambiguous IUPAC bases contribute to GC (default: ignore)")
     parser.add_argument(
         "--forward-only",
         action="store_true",
@@ -65,7 +69,7 @@ def main(argv=None):
     results = []
     for record in records:
         orfs = find_orfs(record.sequence, min_length=args.min_orf,
-                         both_strands=not args.forward_only)
+                         both_strands=not args.forward_only, genetic_code=args.genetic_code)
         if not args.all_orfs:
             orfs = keep_longest_orfs(orfs)
         results.append((record, orfs))
@@ -73,7 +77,7 @@ def main(argv=None):
     print(f"File: {args.fasta}")
     print(f"{len(records)} sequence(s) read, ORFs at least {args.min_orf} nt")
     print()
-    print_summary(results)
+    print_summary(results, args)
     print()
     for record, orfs in results:
         print_sequence_report(record, orfs, args)
@@ -85,7 +89,7 @@ def main(argv=None):
     return 0
 
 
-def print_summary(results):
+def print_summary(results, args):
     """Print one line per sequence: length, GC content, Ns, number of ORFs."""
     print("Sequence summary")
     print("-" * 62)
@@ -93,7 +97,7 @@ def print_summary(results):
     for record, orfs in results:
         print(
             f"{record.name[:20]:<20} {len(record):>8} "
-            f"{gc_content(record.sequence) * 100:>6.1f} {count_n(record.sequence):>4} "
+            f"{gc_content(record.sequence, ambiguous=args.gc_ambiguous) * 100:>6.1f} {count_n(record.sequence):>4} "
             f"{len(orfs):>6}"
         )
 
@@ -101,14 +105,12 @@ def print_summary(results):
 def print_sequence_report(record, orfs, args):
     """Print the detail block for one sequence."""
     sequence = record.sequence
-    gc = gc_content(sequence)
+    gc = gc_content(sequence, ambiguous=args.gc_ambiguous)
     title = record.name
     if record.description:
         title += f" - {record.description}"
     print(f"{title} ({len(sequence)} bp)")
-    print(f"  GC content : {gc * 100:.1f}% ({sequence.count('G') + sequence.count('C')} "
-          f"of {sequence.count('A') + sequence.count('C') + sequence.count('G') + sequence.count('T')} "
-          "A/C/G/T bases)")
+    print(f"  GC content : {gc * 100:.1f}% ({args.gc_ambiguous} ambiguous-base policy)")
     print(f"  N bases    : {count_n(sequence)}")
     print(f"  revcomp    : {reverse_complement(sequence)[:60]}... "
           f"(first 60 of {len(sequence)} nt)")

@@ -21,6 +21,8 @@ Useful options:
 | Option | What it does |
 | --- | --- |
 | `--min-orf N` | Shortest ORF to report, in nucleotides (default 100, about 33 amino acids) |
+| `--genetic-code 11` | Use bacterial alternative start codons (TTG, CTG, ATT, ATC, ATA, GTG) as well as ATG |
+| `--gc-ambiguous expected` | Include IUPAC ambiguity symbols in GC% using expected base composition; default is to ignore them |
 | `--forward-only` | Search only the forward strand |
 | `--all-orfs` | Also list ORFs nested inside a longer ORF that ends at the same stop codon |
 | `--revcomp` | Print the full reverse complement of each sequence |
@@ -33,7 +35,7 @@ Useful options:
 Sequence summary
 --------------------------------------------------------------
 name                   length    GC%   Ns   ORFs
-NC_001422.1              5386   44.8    0     39
+NC_001422.1              5386   44.8    0     32
 ```
 
 * `length` is the number of bases in the record.
@@ -59,7 +61,7 @@ NC_001422.1              5386   44.8    0     39
 
 ## How ORFs are defined here
 
-An ORF is a start codon `ATG`, a run of complete codons, and a stop codon
+By default an ORF is a start codon `ATG`, a run of complete codons, and a stop codon
 (`TAA`, `TAG` or `TGA`) in the same reading frame. All three reading frames of
 both strands are searched. ORFs that run off the end of the sequence without a
 stop codon are not reported, because they are not complete.
@@ -68,9 +70,15 @@ Because every `ATG` inside a longer ORF starts its own ORF, the raw count
 inflates quickly. By default the tool keeps only the longest ORF for each stop
 codon; `--all-orfs` shows the nested ones too.
 
-This is a simple definition. Real gene finding also looks at ribosome binding
-sites, codon bias and sequence conservation, and allows alternative start
-codons such as `GTG` and `TTG`, which bacteria really use.
+Use `--genetic-code 11` to recognize bacterial alternative starts (including
+GTG and TTG); alternative initiation codons are translated as methionine at
+the beginning of the predicted protein. This is still a simple ORF finder,
+not a validated gene caller: real gene finding also uses ribosome-binding
+signals, codon bias, conservation and organism-specific context.
+
+For GC content, `--gc-ambiguous expected` weights IUPAC symbols by their
+possible bases (for example R=A/G contributes 0.5 GC and S=G/C contributes
+1.0). The default `ignore` mode keeps the historical A/C/G/T-only denominator.
 
 ## Tests
 

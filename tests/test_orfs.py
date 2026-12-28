@@ -5,6 +5,7 @@ from pathlib import Path
 from fasta_toolkit.fasta_io import read_fasta
 from fasta_toolkit.orfs import (CODON_TABLE, STOP_CODONS, find_orfs,
                                 keep_longest_orfs, translate)
+from fasta_toolkit.stats import reverse_complement
 
 SAMPLE = Path(__file__).resolve().parent.parent / "sample_data" / "phix174.fasta"
 
@@ -94,4 +95,16 @@ def test_phix174_orf_count_is_stable():
     assert len(sequence) == 5386
     orfs = find_orfs(sequence, min_length=100)
     assert len(orfs) == 85
-    assert len(keep_longest_orfs(orfs)) == 39
+    assert len(keep_longest_orfs(orfs)) == 32
+
+
+
+def test_nested_minus_strand_orfs_collapse_by_shared_stop():
+    sequence = reverse_complement("ATGATGAAATAA")
+    orfs = find_orfs(sequence, min_length=6)
+    minus_orfs = [orf for orf in orfs if orf.strand == "-"]
+    assert sorted(orf.length_nt for orf in minus_orfs) == [6, 9]
+
+    kept = [orf for orf in keep_longest_orfs(orfs) if orf.strand == "-"]
+    assert len(kept) == 1
+    assert kept[0].length_nt == 9
